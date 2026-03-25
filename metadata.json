@@ -1,0 +1,5 @@
+{
+  "name": "Miles - Real-time Subtitle Translator",
+  "description": "A sleek, mobile-first real-time speech transcription and translation app with live subtitle chunking.",
+  "requestFramePermissions": ["microphone"]
+}
