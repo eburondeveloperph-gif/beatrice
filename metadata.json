@@ -1,5 +1,5 @@
 {
-  "name": "Miles - Real-time Subtitle Translator",
-  "description": "A sleek, mobile-first real-time speech transcription and translation app with live subtitle chunking.",
+  "name": "Beatrice",
+  "description": "Uw persoonlijke secretaresse, aangedreven door Eburon AI onder leiding van Master E. Beatrice ondersteunt Bos Jo met klasse, precisie en kalmte.",
   "requestFramePermissions": ["microphone"]
 }
