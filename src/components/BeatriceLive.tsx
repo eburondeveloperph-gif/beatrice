@@ -15,7 +15,12 @@ import {
   Signal,
   Wifi,
   Battery,
-  UserCircle2
+  Settings,
+  ChevronDown,
+  Check,
+  ToggleLeft,
+  ToggleRight,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { floatTo16BitPCM, base64ToUint8Array, uint8ArrayToBase64 } from '../lib/audio-utils';
@@ -174,6 +179,15 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
   const [status, setStatus] = useState<string | null>(null);
   const [volume, setVolume] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [selectedVoice, setSelectedVoice] = useState("Zephyr");
+  const [enabledTools, setEnabledTools] = useState({
+    email: true,
+    whatsapp: true,
+    csv: true,
+    ppt: true,
+    special: true
+  });
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -326,6 +340,13 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     
+    const activeTools: FunctionDeclaration[] = [];
+    if (enabledTools.email) activeTools.push(emailTools);
+    if (enabledTools.whatsapp) activeTools.push(whatsappTools);
+    if (enabledTools.csv) activeTools.push(csvTools);
+    if (enabledTools.ppt) activeTools.push(pptTools);
+    if (enabledTools.special) activeTools.push(specialTools);
+
     try {
       const session = await ai.live.connect({
         model: "gemini-2.5-flash-native-audio-preview-12-2025",
@@ -333,11 +354,9 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
           systemInstruction: BEATRICE_SYSTEM_PROMPT,
           responseModalities: [Modality.AUDIO],
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Zephyr" } }
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: selectedVoice as any } }
           },
-          tools: [
-            { functionDeclarations: [emailTools, whatsappTools, csvTools, pptTools, specialTools] }
-          ]
+          tools: activeTools.length > 0 ? [{ functionDeclarations: activeTools }] : []
         },
         callbacks: {
           onopen: () => {
@@ -460,7 +479,7 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
       sessionRef.current?.close();
       stopMic();
     };
-  }, []);
+  }, [selectedVoice, enabledTools]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#f9f9f9] text-[#5d6d31] overflow-hidden font-sans">
@@ -491,9 +510,97 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
         </div>
 
         <div className="text-[#5d6d31]">
-          <UserCircle2 className="w-8 h-8" />
+          <button 
+            onClick={() => setIsSettingsOpen(true)}
+            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+          >
+            <Settings className="w-6 h-6" />
+          </button>
         </div>
       </header>
+
+      {/* Settings Modal */}
+      <AnimatePresence>
+        {isSettingsOpen && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSettingsOpen(false)}
+              className="absolute inset-0 bg-black/20 backdrop-blur-sm z-[60]"
+            />
+            <motion.div 
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              className="absolute bottom-0 left-0 right-0 bg-white rounded-t-[32px] p-8 z-[70] shadow-2xl max-h-[80vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center mb-8">
+                <h2 className="text-xl font-bold">Instellingen</h2>
+                <button onClick={() => setIsSettingsOpen(false)} className="p-2">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {/* Voice Selection */}
+              <div className="mb-8">
+                <label className="text-sm font-bold uppercase tracking-widest text-[#a4b486] mb-4 block">
+                  Stem Selectie
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr'].map((voice) => (
+                    <button
+                      key={voice}
+                      onClick={() => setSelectedVoice(voice)}
+                      className={`flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${
+                        selectedVoice === voice 
+                          ? 'border-[#a4b486] bg-[#f2f4e8]' 
+                          : 'border-gray-100 hover:border-gray-200'
+                      }`}
+                    >
+                      <span className="font-semibold">{voice}</span>
+                      {selectedVoice === voice && <Check className="w-4 h-4 text-[#a4b486]" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tools Selection */}
+              <div className="mb-4">
+                <label className="text-sm font-bold uppercase tracking-widest text-[#a4b486] mb-4 block">
+                  Functie Oproepen (Tools)
+                </label>
+                <div className="space-y-3">
+                  {[
+                    { id: 'email', label: 'Email Beheer', icon: Mail },
+                    { id: 'whatsapp', label: 'WhatsApp Beheer', icon: MessageSquare },
+                    { id: 'csv', label: 'CSV Analyse', icon: FileSpreadsheet },
+                    { id: 'ppt', label: 'PowerPoint Generatie', icon: Presentation },
+                    { id: 'special', label: 'Speciale Acties', icon: Sparkles },
+                  ].map((tool) => (
+                    <button
+                      key={tool.id}
+                      onClick={() => setEnabledTools(prev => ({ ...prev, [tool.id]: !prev[tool.id as keyof typeof prev] }))}
+                      className="w-full flex items-center justify-between p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <tool.icon className="w-5 h-5 opacity-60" />
+                        <span className="font-semibold">{tool.label}</span>
+                      </div>
+                      {enabledTools[tool.id as keyof typeof enabledTools] ? (
+                        <ToggleRight className="w-8 h-8 text-[#a4b486]" />
+                      ) : (
+                        <ToggleLeft className="w-8 h-8 text-gray-300" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Main Visualizer Area */}
       <main className="flex-1 flex flex-col items-center justify-center relative">
