@@ -215,7 +215,7 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
       // Start visualization loop
       const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
       const updateVolume = () => {
-        if (analyserRef.current) {
+        if (analyserRef.current && !isMuted) {
           analyserRef.current.getByteFrequencyData(dataArray);
           let sum = 0;
           for (let i = 0; i < dataArray.length; i++) {
@@ -224,6 +224,8 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
           const average = sum / dataArray.length;
           // Normalize to a scale factor (0 to 1)
           setVolume(average / 128);
+        } else if (isMuted) {
+          setVolume(0);
         }
         requestAnimationFrame(updateVolume);
       };
@@ -302,6 +304,19 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
     };
     
     source.start();
+  };
+
+  const toggleMute = () => {
+    const newMuted = !isMuted;
+    setIsMuted(newMuted);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => {
+        track.enabled = !newMuted;
+      });
+    }
+    if (newMuted) {
+      setVolume(0);
+    }
   };
 
   // --- Session Management ---
@@ -553,7 +568,7 @@ export const BeatriceLive: React.FC<BeatriceLiveProps> = ({ onClose }) => {
       <div className="bg-[#f2f4e8] w-[90%] max-w-[400px] mx-auto mb-10 p-5 rounded-2xl flex justify-between items-center shadow-sm shrink-0">
         {/* Mute Button */}
         <button 
-          onClick={() => setIsMuted(!isMuted)}
+          onClick={toggleMute}
           className={`flex items-center gap-4 transition active:scale-95 ${isMuted ? 'text-red-500' : 'text-[#5d6d31]'}`}
         >
           {isMuted ? <MicOff className="w-6 h-6 stroke-[2.5px]" /> : <Mic className="w-6 h-6 stroke-[2.5px]" />}
